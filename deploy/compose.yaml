@@ -1,0 +1,62 @@
+# StuFood on the Synology. No secrets in this file: the tunnel token and the database password
+# are read from the .env that lives only on the NAS (TUNNEL_TOKEN=..., POSTGRES_PASSWORD=...).
+# deploy/update.sh fetches this file and restarts. The Cloudflare tunnel's public hostname
+# stufood.stuart.farm points at http://app:3000.
+name: stufood
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stufood
+      POSTGRES_USER: stufood
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stufood -d stufood"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    image: ghcr.io/n0t4u2c/stufood:latest
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://stufood:${POSTGRES_PASSWORD}@db:5432/stufood
+      UPLOAD_DIR: /data/uploads
+      APP_URL: https://stufood.stuart.farm
+      TRUST_PROXY: "true"
+      # The first account becomes admin and is always allowed. Set to false once the family is in:
+      # the admin then makes invite codes under Settings, Account, Invites.
+      REGISTRATION_OPEN: "true"
+      # StuFit (openGym) next door: weigh-ins and workouts come from there, and it reads the day's totals back.
+      OPENGYM_URL: https://stufit.stuart.farm
+      INTEGRATION_ORIGINS: https://stufit.stuart.farm
+      OFF_USER_AGENT: StuFood/0.3 (self-hosted family server)
+      PRIVACY_OPERATOR: The Stuart family
+    volumes:
+      - ./uploads:/data
+
+  # One-off jobs: the first seed, imports, migrations. docker compose --profile tools run --rm tools npm run db:seed
+  tools:
+    profiles: ["tools"]
+    image: ghcr.io/n0t4u2c/stufood-tools:latest
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://stufood:${POSTGRES_PASSWORD}@db:5432/stufood
+    volumes:
+      - ./imports:/app/imports:ro
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    depends_on:
+      - app

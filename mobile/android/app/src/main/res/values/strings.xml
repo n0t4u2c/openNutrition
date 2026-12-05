@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">openNutrition</string>
-    <string name="title_activity_main">openNutrition</string>
+    <string name="app_name">StuFood</string>
+    <string name="title_activity_main">StuFood</string>
     <string name="package_name">ch.duartesantos.opennutrition</string>
     <string name="custom_url_scheme">ch.duartesantos.opennutrition</string>
     <string name="update_channel">App updates</string>
-    <string name="update_title">openNutrition %1$s is out</string>
+    <string name="update_title">StuFood %1$s is out</string>
     <string name="update_text">Tap to update. Your data stays.</string>
     <string name="update_ready_text">Ready. Tap to install, your data stays.</string>
     <string name="update_install">Install</string>

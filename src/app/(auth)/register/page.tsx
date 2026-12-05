@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { AuthForm } from '../AuthForm'
 
-export const metadata = { title: 'Create account · openNutrition' }
+export const metadata = { title: 'Create account · StuFood' }
 
 export default function RegisterPage() {
   return (
