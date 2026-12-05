@@ -37,8 +37,8 @@ import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
 /**
- * App updates without a store: the project site says which build is the newest
- * (https://opennutrition.ch/app/version.json), the app compares that with itself, and Android
+ * App updates without a store: the StuFood releases on GitHub say which build is the newest
+ * (version.json on the latest release), the app compares that with itself, and Android
  * installs the new APK over the old one. Same package and same signing key, so everything the app
  * has stored stays where it is.
  *
@@ -105,16 +105,33 @@ final class Updates {
         }
     }
 
+    /**
+     * Opens an address and follows up to five redirects, as long as every hop stays on https: a
+     * GitHub release hands its files out from a second host. Never on the main thread.
+     */
+    private static HttpURLConnection open(String url, int connectMs, int readMs) throws java.io.IOException, UpdateException {
+        for (int hop = 0; hop < 5; hop++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(connectMs);
+            c.setReadTimeout(readMs);
+            c.setUseCaches(false);
+            c.setInstanceFollowRedirects(false);
+            int status = c.getResponseCode();
+            if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308) return c;
+            String to = c.getHeaderField("Location");
+            c.disconnect();
+            if (to == null) throw new UpdateException("server", "The update server answered " + status);
+            url = new URL(new URL(url), to).toString();
+            if (!url.startsWith("https://")) throw new UpdateException("server", "The update server left https");
+        }
+        throw new UpdateException("server", "The update server redirected too many times");
+    }
+
     /** Asks the site. Never on the main thread. */
     static Release fetch() throws UpdateException {
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(MANIFEST_URL).openConnection();
-            c.setConnectTimeout(10_000);
-            c.setReadTimeout(10_000);
-            c.setUseCaches(false);
-            c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("Accept", "application/json");
+            c = open(MANIFEST_URL, 10_000, 10_000);
             int status = c.getResponseCode();
             if (status != 200) throw new UpdateException("server", "The update server answered " + status);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -244,10 +261,7 @@ final class Updates {
         File out = new File(dir, target.getName() + ".part");
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(r.url).openConnection();
-            c.setConnectTimeout(15_000);
-            c.setReadTimeout(30_000);
-            c.setInstanceFollowRedirects(false);
+            c = open(r.url, 15_000, 30_000);
             int status = c.getResponseCode();
             if (status != 200) throw new UpdateException("server", "The download answered " + status);
             long total = r.size > 0 ? r.size : c.getContentLengthLong();

@@ -1,0 +1,216 @@
+name: StuFood APK
+
+# Builds the Android app (the sideload flavour, with the on-phone mode built in), signs it with the
+# StuFit key and, for a version tag, publishes it as a GitHub release together with the version.json
+# the app's own updater reads (mobile/android/.../Updates.java asks the latest release for it), so a
+# phone with the app offers the update itself.
+#
+# To release, once the stufood branch sits on a new upstream version and is pushed:
+#   git tag 0.3.0
+#   git push origin 0.3.0
+# The tag is a plain version with no "v" (upstream's tags carry the v), and it must equal "version"
+# in mobile/package.json. Any other run (a change to this file, or a manual run) builds and signs the
+# same APK but publishes nothing. The APK is kept for 3 days as a download on the run's page.
+#
+# Needs four repository secrets, the same as the StuFit repo: ANDROID_KEYSTORE_BASE64,
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+    branches: [stufood]
+    paths: ['.github/workflows/stufood-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stufood-apk
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: 22
+  # The Android package id. A phone knows the app by it for good, so changing it later makes
+  # a different app that cannot update the old one.
+  STUFOOD_APPLICATION_ID: farm.stuart.stufood
+  # SHA-256 of the StuFit signing certificate (public). The job refuses to publish an APK that
+  # is signed with anything else, such as a wrong key pasted into the secret.
+  EXPECTED_CERT_SHA256: 08f189b7f927346620b33e344dca489a54f02c0e054ecbcbe2af507752a19c52
+  DOWNLOAD_BASE: https://github.com/n0t4u2c/openNutrition/releases/latest/download/
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      # First, so a missing secret fails in seconds and not after the build.
+      - name: Check the signing secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            eval "value=\${$name:-}"
+            if [ -z "$value" ]; then
+              echo "The repository secret $name is not set. Add it under Settings, Secrets and variables, Actions." >&2
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Version
+        id: ver
+        run: |
+          set -eu
+          PKG=$(node -p "require('./mobile/package.json').version")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$PKG" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match mobile/package.json, which says $PKG." >&2
+            exit 1
+          fi
+          MA=${PKG%%.*}
+          REST=${PKG#*.}
+          MI=${REST%%.*}
+          PA=${REST#*.}
+          if [ "$MI" -gt 99 ] || [ "$PA" -gt 99 ]; then
+            echo "Version $PKG does not fit the version code scheme (minor and patch below 100)." >&2
+            exit 1
+          fi
+          # 0.3.0 becomes 300. It rises with every version, whatever number upstream uses.
+          CODE=$((MA * 10000 + MI * 100 + PA))
+          echo "version=$PKG" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
+      # Build only, nothing is committed: the package id of this one APK.
+      - name: Set the package id
+        run: |
+          set -eu
+          F=mobile/android/app/build.gradle
+          sed -i "s/^\([[:space:]]*applicationId \)\"ch[.]duartesantos[.]opennutrition\"/\1\"$STUFOOD_APPLICATION_ID\"/" "$F"
+          grep -n -E '^[[:space:]]*(applicationId|versionCode|versionName) ' "$F"
+          grep -q "^[[:space:]]*applicationId \"$STUFOOD_APPLICATION_ID\"" "$F"
+
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          (cd mobile && npm ci --no-audit --no-fund)
+
+      # The on-phone app ("Use on this phone only"): the worker, the catalogue from seed/ as a
+      # ready-made database, and the screens as a static export.
+      - name: Build the on-phone app
+        run: node scripts/local/build.mjs
+
+      # The shell and the on-phone app into www/, then both into the Android project.
+      - name: Shell and cap sync
+        working-directory: mobile
+        run: |
+          npm run build:android
+          test -f android/app/src/main/assets/public/index.html
+          test -f android/app/src/main/assets/public/app-index.html
+
+      - name: Build the release APK
+        working-directory: mobile/android
+        env:
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: ./gradlew --no-daemon assembleSideloadRelease -PversionCodeOverride="$VERSION_CODE"
+
+      - name: Align, sign and describe
+        id: sign
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          KS="$RUNNER_TEMP/stufood.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KS"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          UNSIGNED=mobile/android/app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk
+          OUT="$GITHUB_WORKSPACE/out"
+          # A fixed name, so github.com/<repo>/releases/latest/download/StuFood.apk is a permanent
+          # direct link, and the one the updater's version.json points at.
+          APK="StuFood.apk"
+          mkdir -p "$OUT"
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$OUT/$APK" "$RUNNER_TEMP/aligned.apk"
+          rm -f "$KS" "$RUNNER_TEMP/aligned.apk" "$OUT/$APK.idsig"
+          CERTS=$("$BT/apksigner" verify --print-certs "$OUT/$APK")
+          echo "$CERTS"
+          if ! echo "$CERTS" | grep -qi "SHA-256 digest: $EXPECTED_CERT_SHA256"; then
+            echo "The APK is signed with a different key than the StuFit key. Not publishing." >&2
+            rm -f "$OUT/$APK"
+            exit 1
+          fi
+          BADGING=$("$BT/aapt2" dump badging "$OUT/$APK")
+          echo "$BADGING" | grep -E "^(package|sdkVersion|targetSdkVersion)"
+          echo "$BADGING" | grep -q "^package: name='$STUFOOD_APPLICATION_ID' versionCode='$VERSION_CODE' versionName='$VERSION'"
+          MINSDK=$(echo "$BADGING" | sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p" | head -1)
+          SHA=$(sha256sum "$OUT/$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$OUT/$APK")
+          echo "$SHA  $APK" > "$OUT/$APK.sha256"
+          # What the app's updater reads (the shape of mobile/scripts/publish-android.mjs).
+          node -e '
+            const [v, b, url, sha, size, min] = process.argv.slice(1)
+            const notes = { en: "StuFood " + v + " for Android, built from openNutrition " + v + "." }
+            console.log(JSON.stringify({ android: { version: v, build: Number(b), url, sha256: sha, size: Number(size), minSdk: Number(min || 0), notes } }, null, 2))
+          ' "$VERSION" "$VERSION_CODE" "$DOWNLOAD_BASE$APK" "$SHA" "$SIZE" "$MINSDK" > "$OUT/version.json"
+          cat "$OUT/version.json"
+          {
+            echo "### StuFood APK $VERSION"
+            echo "- File: $APK ($(numfmt --to=iec "$SIZE"))"
+            echo "- Package id: $STUFOOD_APPLICATION_ID"
+            echo "- Version code: $VERSION_CODE"
+            echo "- Signing certificate SHA-256: $EXPECTED_CERT_SHA256 (checked)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -eu
+          NOTES="StuFood $VERSION for Android, built from openNutrition $VERSION with the StuFood branding.
+
+          Download StuFood.apk below and open it, or let the app update itself (version.json is what the app reads). If you got the file from anywhere else, check it against StuFood.apk.sha256.
+
+          Package id: $STUFOOD_APPLICATION_ID
+          Signing certificate SHA-256: $EXPECTED_CERT_SHA256"
+          # Running the same tag again (a respin of this version) replaces its release.
+          gh release delete "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          gh release create "$GITHUB_REF_NAME" out/StuFood.apk out/StuFood.apk.sha256 out/version.json \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "StuFood $VERSION" --notes "$NOTES"
+
+      - name: Keep the APK of a test run
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: stufood-apk
+          path: out/
+          retention-days: 3
+          compression-level: 0

@@ -111,7 +111,7 @@ function SettingsRoot({ cur, ai, og, login, signOut }: { cur: Targets | null | u
           <Row title={<span className="text-[var(--red-t)]">{t('auth.signOut')}</span>} onClick={signOut} />
         </Section>
       )}
-      <p className="text-center small dim mb-6">openNutrition · {t('settings.version', { v: process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.0' })}</p>
+      <p className="text-center small dim mb-6">StuFood · {t('settings.version', { v: process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.0' })}</p>
     </>
   )
 }

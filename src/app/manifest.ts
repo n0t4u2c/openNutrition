@@ -8,8 +8,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = translator(pickLocale((await headers()).get('accept-language')))
   const icon = [{ src: '/icons/icon-192.png', sizes: '192x192' }]
   return {
-    name: 'openNutrition',
-    short_name: 'openNutrition',
+    name: 'StuFood',
+    short_name: 'StuFood',
     description: t('manifest.description'),
     start_url: '/',
     scope: '/',

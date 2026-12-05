@@ -22,7 +22,7 @@ export function PublicShell({ title, children }: { title: string; children: Reac
     <main className="app">
       <div className="flex items-center justify-between mt-3 mb-2">
         <button className="btn plain sm !px-0" onClick={() => goBack(router, '/')}><Icon name="chevronLeft" /> {t('common.back')}</button>
-        <Link href="/" className="inline-flex items-center gap-2"><Mark size={28} /><span className="font-semibold">openNutrition</span></Link>
+        <Link href="/" className="inline-flex items-center gap-2"><Mark size={28} /><span className="font-semibold">StuFood</span></Link>
       </div>
       <header className="hdr"><div><h1>{title}</h1></div></header>
       <div className="vfade">{children}</div>

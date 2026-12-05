@@ -4,7 +4,7 @@
 // App screens are client components without their own metadata, hence one watcher here.
 import { useEffect } from 'react'
 
-export function titleFor(heading: string | null | undefined, app = 'openNutrition') {
+export function titleFor(heading: string | null | undefined, app = 'StuFood') {
   const h = heading?.replace(/\s+/g, ' ').trim()
   return h && h !== app ? `${h} · ${app}` : app
 }
