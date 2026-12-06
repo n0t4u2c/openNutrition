@@ -9,6 +9,7 @@ Nothing secret is in the repo. `/volume1/docker/stufood/.env` on the NAS holds:
 
     TUNNEL_TOKEN=<token from Cloudflare, tunnel public hostname stufood.stuart.farm -> http://app:3000>
     POSTGRES_PASSWORD=<any long random string, chosen once and never changed>
+    ANTHROPIC_API_KEY=<the Claude API key, the same one StuFit's coach uses. Model: claude-sonnet-5-5 in compose.yaml>
 
 To release: push to `stufood` (the StuFood images workflow publishes `ghcr.io/n0t4u2c/stufood`),
 then press Run on the NAS. The compose file pulls `latest`, so every Run picks up the newest

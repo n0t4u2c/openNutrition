@@ -38,6 +38,12 @@ services:
       INTEGRATION_ORIGINS: https://stufit.stuart.farm
       OFF_USER_AGENT: StuFood/0.3 (self-hosted family server)
       PRIVACY_OPERATOR: The Stuart family
+      # Meal photos and descriptions go to Claude on Brandon's Anthropic key (the StuFit one). Everyone
+      # on the server can use it after a one-time OK in Settings, Photo analysis. The key is read from
+      # the NAS .env (ANTHROPIC_API_KEY=...); pasting it in the app's Settings, Photo analysis works too.
+      AI_PROVIDER: anthropic
+      ANTHROPIC_MODEL: claude-sonnet-5-5
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - ./uploads:/data
 
