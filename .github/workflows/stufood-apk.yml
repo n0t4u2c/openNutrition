@@ -1,7 +1,7 @@
 name: StuFood APK
 
 # Builds the Android app (the sideload flavour, with the on-phone mode built in), signs it with the
-# StuFit key and, for a version tag, publishes it as a GitHub release together with the version.json
+# StuFood key and, for a version tag, publishes it as a GitHub release together with the version.json
 # the app's own updater reads (mobile/android/.../Updates.java asks the latest release for it), so a
 # phone with the app offers the update itself.
 #
@@ -12,7 +12,7 @@ name: StuFood APK
 # in mobile/package.json. Any other run (a change to this file, or a manual run) builds and signs the
 # same APK but publishes nothing. The APK is kept for 3 days as a download on the run's page.
 #
-# Needs four repository secrets, the same as the StuFit repo: ANDROID_KEYSTORE_BASE64,
+# Needs four repository secrets (the StuFood key, not StuFit's): ANDROID_KEYSTORE_BASE64,
 # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.
 on:
   push:
@@ -33,9 +33,9 @@ env:
   # The Android package id. A phone knows the app by it for good, so changing it later makes
   # a different app that cannot update the old one.
   STUFOOD_APPLICATION_ID: farm.stuart.stufood
-  # SHA-256 of the StuFit signing certificate (public). The job refuses to publish an APK that
+  # SHA-256 of the StuFood signing certificate (public, its own key, made 2026-12-06). The job refuses to publish an APK that
   # is signed with anything else, such as a wrong key pasted into the secret.
-  EXPECTED_CERT_SHA256: 08f189b7f927346620b33e344dca489a54f02c0e054ecbcbe2af507752a19c52
+  EXPECTED_CERT_SHA256: c0b1d7878f2c16927a8962f26bcd46dba54bd932669124197107bbdfca1c992a
   DOWNLOAD_BASE: https://github.com/n0t4u2c/openNutrition/releases/latest/download/
 
 jobs:
@@ -162,7 +162,7 @@ jobs:
           CERTS=$("$BT/apksigner" verify --print-certs "$OUT/$APK")
           echo "$CERTS"
           if ! echo "$CERTS" | grep -qi "SHA-256 digest: $EXPECTED_CERT_SHA256"; then
-            echo "The APK is signed with a different key than the StuFit key. Not publishing." >&2
+            echo "The APK is signed with a different key than the StuFood key. Not publishing." >&2
             rm -f "$OUT/$APK"
             exit 1
           fi
