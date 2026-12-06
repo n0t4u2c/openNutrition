@@ -29,7 +29,7 @@ export async function localUser(db: Db): Promise<User> {
   if (!u) {
     await db
       .insert(users)
-      .values({ email: LOCAL_EMAIL, passwordHash: null, displayName: 'You', role: 'admin', locale: 'en', settings: { ...DEFAULT_SETTINGS } })
+      .values({ email: LOCAL_EMAIL, passwordHash: null, displayName: 'You', role: 'admin', locale: 'en', unitSystem: 'imperial', settings: { ...DEFAULT_SETTINGS } })
       .onConflictDoNothing()
     ;[u] = await pick()
   }

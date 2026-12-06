@@ -135,6 +135,7 @@ export async function createAccount(db: Db, input: { id?: string; email: string;
         // the first account on a fresh server administers it (moderation of contributions)
         role: gate.first ? 'admin' : 'user',
         locale: input.locale ?? 'en',
+        unitSystem: 'imperial', // StuFood: an American family, feet and pounds from the first screen
         settings: { ...DEFAULT_SETTINGS, mealSlots: localizeSlots(DEFAULT_SETTINGS.mealSlots, 'en', input.locale ?? 'en') },
       })
       .returning()
