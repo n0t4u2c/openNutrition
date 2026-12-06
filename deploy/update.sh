@@ -8,7 +8,7 @@ DIR=/volume1/docker/stufood
 URL=https://raw.githubusercontent.com/n0t4u2c/openNutrition/stufood/deploy/compose.yaml
 PATH=$PATH:/usr/local/bin
 
-mkdir -p "$DIR"
+mkdir -p "$DIR" "$DIR/db" "$DIR/uploads" "$DIR/imports" # Synology Docker does not create bind-mount folders itself
 cd "$DIR"
 trap 'rm -f compose.new' EXIT
 
