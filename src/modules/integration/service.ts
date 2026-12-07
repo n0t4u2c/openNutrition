@@ -17,7 +17,7 @@ import { DEVICE_SCOPE, isDeviceCode } from '../account/deviceCode'
 
 export const SCOPES = {
   'summary:read': 'Daily nutrition totals, protein meals per day, body weight and your fasting timer (start and goal only; no individual foods, no photos)',
-  'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, day notes, body weight, measurements, check-ins and openGym sessions with lift trends (no photos, nothing can be changed)',
+  'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, day notes, body weight, measurements, check-ins and StuFit sessions with lift trends (no photos, nothing can be changed)',
 } as const
 export type Scope = keyof typeof SCOPES
 
@@ -95,7 +95,7 @@ export const redeemSchema = z.object({
   scopes: z.array(z.string().max(40)).max(8).optional(),
 })
 
-const APP_NAMES: Record<string, string> = { opengym: 'openGym', openrunning: 'openRunning' }
+const APP_NAMES: Record<string, string> = { opengym: 'StuFit', openrunning: 'openRunning' }
 
 /**
  * Trade a pairing code for a token. Wrong, expired or used codes answer 401 (openGym says "the
