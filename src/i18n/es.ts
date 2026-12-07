@@ -93,7 +93,7 @@ const es: Record<MessageKey, string> = {
   'auth.email': 'Correo',
   'auth.password': 'Contraseña',
   'auth.displayName': 'Tu nombre',
-  'auth.passwordHint': 'Al menos 10 caracteres.',
+  'auth.passwordHint': 'Al menos 9 caracteres.',
   'auth.haveAccount': '¿Ya tienes cuenta?',
   'auth.noAccount': '¿Eres nuevo?',
   'auth.welcome': 'Bienvenido de nuevo',
