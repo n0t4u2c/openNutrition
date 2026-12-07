@@ -124,7 +124,7 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
   const custom = c.source === 'custom'
   const perDay = Array.from({ length: 7 }, (_, i) => c.perDay?.[i] ?? 0)
   const off = weekBalance(perDay)
-  const sources = [...(og.data?.linked ? [{ value: 'opengym' as const, label: <span className="text-[0.8125rem]">openGym</span> }] : []), { value: 'weekdays' as const, label: <span className="text-[0.8125rem]">{t('dayT.weekdays')}</span> }, { value: 'custom' as const, label: <span className="text-[0.8125rem]">{t('dayT.custom')}</span> }]
+  const sources = [...(og.data?.linked ? [{ value: 'opengym' as const, label: <span className="text-[0.8125rem]">StuFit</span> }] : []), { value: 'weekdays' as const, label: <span className="text-[0.8125rem]">{t('dayT.weekdays')}</span> }, { value: 'custom' as const, label: <span className="text-[0.8125rem]">{t('dayT.custom')}</span> }]
   return (
     <section className="sect">
       <span className="sect-t">{t('dayT.title')}</span>
@@ -929,7 +929,7 @@ function DataPage() {
   const { t, fmt } = useApp()
   const tokens = useApi<{ items: { id: string; name: string; hint: string; createdAt: string; lastUsedAt: string | null }[] }>('/api/v1/me/tokens')
   const [tokOpen, setTokOpen] = useState(false)
-  const [tokName, setTokName] = useState('openGym')
+  const [tokName, setTokName] = useState('StuFit')
   const [newToken, setNewToken] = useState<string | null>(null)
   return (
     <>
@@ -1100,13 +1100,13 @@ function OpenGymSection() {
   const refresh = () => invalidate('/api/v1/integration/opengym', '/api/v1/body-weights', '/api/v1/analytics/')
   return (
     <section className="sect" id="opengym">
-      <span className="sect-t">openGym</span>
+      <span className="sect-t">StuFit</span>
       <div className="sect-b">
         {!data ? (
           <div className="skeleton" style={{ height: 120 }} />
         ) : data.linked ? (
           <>
-            <Row icon="scale" tint="var(--green)" title={t('og.linked', { name: data.remoteName ?? 'openGym' })} subtitle={new URL(data.baseUrl).host} />
+            <Row icon="scale" tint="var(--green)" title={t('og.linked', { name: data.remoteName ?? 'StuFit' })} subtitle={new URL(data.baseUrl).host} />
             <Row
               icon="repeat"
               tint="var(--blue)"

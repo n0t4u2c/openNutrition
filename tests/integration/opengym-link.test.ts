@@ -61,9 +61,9 @@ describe('pairing code', () => {
     expect(r.json.scopes).toEqual(['summary:read'])
     expect((await call(pairStatus, 'GET', '/x', { cookie: alice.cookie })).json.state).toBe('used')
 
-    // the token is listed as "openGym", revocable like any other
+    // the token is listed as "StuFit", revocable like any other
     const list = await call(listTokens, 'GET', '/x', { cookie: alice.cookie })
-    const og = list.json.items.find((t: { name: string }) => t.name === 'openGym')
+    const og = list.json.items.find((t: { name: string }) => t.name === 'StuFit')
     expect(og.scopes).toEqual(['summary:read'])
 
     const auth = { authorization: `Bearer ${r.json.token}` }

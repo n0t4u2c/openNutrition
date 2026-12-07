@@ -37,7 +37,7 @@ test('Link openGym: a code, redeemed from openGym\'s origin, then the summary th
   await expect(page.getByText(/Linked\. openGym can read/)).toBeVisible({ timeout: 10_000 })
   await page.keyboard.press('Escape')
   await page.goto('/settings/data')
-  const row = page.locator('.lrow', { hasText: 'openGym' }).filter({ has: page.getByRole('button', { name: 'Revoke' }) })
+  const row = page.locator('.lrow', { hasText: 'StuFit' }).filter({ has: page.getByRole('button', { name: 'Revoke' }) })
   await expect(row).toBeVisible()
   page.once('dialog', (d) => d.accept())
   await row.getByRole('button', { name: 'Revoke' }).click()

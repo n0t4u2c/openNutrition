@@ -445,7 +445,7 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
               <div className="lrow">
                 <span className="lrow-m">
                   <span className="lrow-t num">{fmt.weight(x.weightKg)}</span>
-                  <span className="lrow-s">{fmt.date(x.date)}{x.source === 'opengym' ? ' · openGym' : ''}</span>
+                  <span className="lrow-s">{fmt.date(x.date)}{x.source === 'opengym' ? ' · StuFit' : ''}</span>
                 </span>
                 <button className="iconbtn" aria-label={t('common.delete')} onClick={() => removeWeight(x)}><Icon name="trash" /></button>
               </div>

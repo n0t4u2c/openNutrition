@@ -41,7 +41,7 @@ async function get(url: string, init: RequestInit = {}): Promise<Response> {
   try {
     return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT), redirect: 'error' })
   } catch {
-    throw new HttpError(502, 'opengym_unreachable', 'openGym did not answer')
+    throw new HttpError(502, 'opengym_unreachable', 'StuFit did not answer')
   }
 }
 
@@ -92,11 +92,11 @@ export async function status(db: Db, userId: string) {
 
 export async function connect(db: Db, userId: string, input: z.infer<typeof connectSchema>) {
   const base = normalizeBase(input.baseUrl)
-  if (!(await isOpenGym(base))) throw new HttpError(400, 'not_opengym', 'No openGym server found at this address')
+  if (!(await isOpenGym(base))) throw new HttpError(400, 'not_opengym', 'No StuFit server found at this address')
   const r = await get(base + '/api/pair/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: input.code.toUpperCase().replace(/\s+/g, '') }) })
-  if (!r.ok) throw new HttpError(400, 'pair_invalid', 'openGym did not accept this code. Codes work once and for 5 minutes.')
+  if (!r.ok) throw new HttpError(400, 'pair_invalid', 'StuFit did not accept this code. Codes work once and for 5 minutes.')
   const body = (await r.json()) as { token?: string; user?: { name?: string } }
-  if (!body.token) throw new HttpError(502, 'pair_invalid', 'openGym sent no token')
+  if (!body.token) throw new HttpError(502, 'pair_invalid', 'StuFit sent no token')
   const values = { userId, baseUrl: base, token: body.token, remoteName: body.user?.name ?? null, lastError: null, lastSyncAt: null, imported: 0 }
   await db.insert(opengymLinks).values(values).onConflictDoUpdate({ target: opengymLinks.userId, set: values })
   return sync(db, userId)
@@ -218,16 +218,16 @@ export function sync(db: Db, userId: string) {
 
 async function runSync(db: Db, userId: string) {
   const [link] = await db.select().from(opengymLinks).where(eq(opengymLinks.userId, userId))
-  if (!link) throw new HttpError(404, 'not_linked', 'openGym is not connected')
+  if (!link) throw new HttpError(404, 'not_linked', 'StuFit is not connected')
   const auth = { authorization: `Bearer ${link.token}`, accept: 'application/json' }
   try {
     // a paired token is renewed by /api/me once it is past half its life
     const me = await get(link.baseUrl + '/api/me', { headers: auth })
-    if (me.status === 401) throw new HttpError(401, 'opengym_signed_out', 'openGym ended this connection. Pair again.')
+    if (me.status === 401) throw new HttpError(401, 'opengym_signed_out', 'StuFit ended this connection. Pair again.')
     const meBody = (await me.json().catch(() => ({}))) as { token?: string; user?: { name?: string } }
     const token = meBody.token ?? link.token
     const r = await get(link.baseUrl + '/api/data', { headers: { ...auth, authorization: `Bearer ${token}` } })
-    if (!r.ok) throw new HttpError(502, 'opengym_error', `openGym answered HTTP ${r.status}`)
+    if (!r.ok) throw new HttpError(502, 'opengym_error', `StuFit answered HTTP ${r.status}`)
     const body = (await r.json()) as Remote
     const remote = remoteWeights(body)
     await syncGoal(db, userId, remoteGoal(body))

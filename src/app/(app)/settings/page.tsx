@@ -100,7 +100,7 @@ function SettingsRoot({ cur, ai, og, login, signOut }: { cur: Targets | null | u
       </Section>
       <IphoneSection />
       <Section>
-        <SettingsLink id="data" value={og?.linked ? 'openGym' : undefined} />
+        <SettingsLink id="data" value={og?.linked ? 'StuFit' : undefined} />
         <SettingsLink id="import" subtitle="MyFitnessPal · Cronometer · Lose It!" />
         <Row icon="sparkles" tint="var(--pink, #ff375f)" title={t('settings.rerunSetup')} chevron href="/welcome?from=settings" />
         <Row icon="info" tint="var(--grey)" title={t('settings.about')} chevron href="/about" />
