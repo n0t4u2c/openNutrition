@@ -92,7 +92,7 @@ const en = {
   'auth.email': 'Email',
   'auth.password': 'Password',
   'auth.displayName': 'Your name',
-  'auth.passwordHint': 'At least 10 characters.',
+  'auth.passwordHint': 'At least 9 characters.',
   'auth.haveAccount': 'Already have an account?',
   'auth.noAccount': 'New here?',
   'auth.welcome': 'Welcome back',

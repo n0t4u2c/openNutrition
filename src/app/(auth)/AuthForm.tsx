@@ -144,7 +144,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         {showPassword && (
           <Field label={t('auth.password')} hint={mode === 'register' ? t('auth.passwordHint') : undefined}>
             {(id) => (
-              <input id={id} className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 10 : undefined} />
+              <input id={id} className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 9 : undefined} />
             )}
           </Field>
         )}

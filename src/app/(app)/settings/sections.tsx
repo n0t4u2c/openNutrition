@@ -1292,7 +1292,7 @@ function AccountPage() {
         <label className="lbl" htmlFor="pw-new">{t('settings.newPassword')}</label>
         <input id="pw-new" type="password" className="field on2 mb-1" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
         <p className="small muted mb-3">{t('auth.passwordHint')}</p>
-        <button className="btn primary" disabled={(hasPassword && !cur) || next.length < 10} onClick={async () => {
+        <button className="btn primary" disabled={(hasPassword && !cur) || next.length < 9} onClick={async () => {
           try { await api('/api/v1/me/password', { body: { current: cur, next } }); invalidate('/api/v1/me/passkeys'); toast(t('common.saved')); setPwOpen(false); setCur(''); setNext('') } catch (e) { toast(errorText(e, t), true) }
         }}>{t('common.save')}</button>
       </Sheet>

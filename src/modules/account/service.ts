@@ -73,7 +73,7 @@ function localizeSlots(slots: UserSettings['mealSlots'], from: string, to: strin
 
 export const registerSchema = z.object({
   email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
-  password: z.string().min(10, 'Use at least 10 characters').max(256),
+  password: z.string().min(9, 'Use at least 9 characters').max(256),
   displayName: z.string().trim().min(1).max(60),
   locale: z.enum(LOCALE_IDS).optional(),
   /** needed when registration is closed: a code from the admin */
@@ -248,7 +248,7 @@ export async function updateMe(db: Db, user: User, input: z.infer<typeof updateM
   return u
 }
 
-export const changePasswordSchema = z.object({ current: z.string().max(256).default(''), next: z.string().min(10).max(256) })
+export const changePasswordSchema = z.object({ current: z.string().max(256).default(''), next: z.string().min(9).max(256) })
 
 export async function changePassword(db: Db, user: User, input: z.infer<typeof changePasswordSchema>, keepSessionId?: string) {
   // a passkey-only account sets its first password without one to confirm
