@@ -78,7 +78,7 @@ export default function CheckInPage() {
   }
 
   const kcal = (v: number | undefined) => (v === undefined ? '–' : `${fmt.energyNum(v)} ${fmt.energyUnit}`)
-  const paceLabel = (kg: number) => (kg === 0 ? t('checkin.pace.hold') : t(kg < 0 ? 'checkin.pace.lose' : 'checkin.pace.gain', { kg: fmt.num(Math.abs(kg), 2) }))
+  const paceLabel = (kg: number) => (kg === 0 ? t('checkin.pace.hold') : t(kg < 0 ? 'checkin.pace.lose' : 'checkin.pace.gain', { kg: fmt.pace(Math.abs(kg)) }))
   // pace either in kg or in % of body weight a week; the % pace shrinks with the body
   const pctMode = user.settings.checkIn?.pctPerWeek !== undefined
   const bodyKg = s?.trendKg ?? null
@@ -158,20 +158,20 @@ export default function CheckInPage() {
               tint="var(--green)"
               title={t('checkin.pace')}
               value={paceNow}
-              options={PACES.map((p) => ({ value: p, label: pctMode ? pctLabel(p) : paceLabel(p), subtitle: pctMode && p !== 0 && bodyKg ? t('checkin.pace.aboutKg', { kg: fmt.num(Math.abs((p * bodyKg) / 100), 2) }) : undefined }))}
+              options={PACES.map((p) => ({ value: p, label: pctMode ? pctLabel(p) : paceLabel(p), subtitle: pctMode && p !== 0 && bodyKg ? t('checkin.pace.aboutKg', { kg: fmt.pace(Math.abs((p * bodyKg) / 100)) }) : undefined }))}
               onChange={setPace}
             />
             <div className="lrow !flex-wrap">
-              <span className="lrow-m"><span className="lrow-t">{t('checkin.paceUnit')}</span><span className="lrow-s">{pctMode && bodyKg && paceNow !== 0 ? t('checkin.pace.pctNow', { kg: fmt.num(Math.abs(s.pace.kgPerWeek), 2) }) : t('checkin.paceUnitSub')}</span></span>
+              <span className="lrow-m"><span className="lrow-t">{t('checkin.paceUnit')}</span><span className="lrow-s">{pctMode && bodyKg && paceNow !== 0 ? t('checkin.pace.pctNow', { kg: fmt.pace(Math.abs(s.pace.kgPerWeek)) }) : t('checkin.paceUnitSub')}</span></span>
               <div style={{ width: 190 }}>
-                <Segmented value={pctMode ? 'pct' : 'kg'} onChange={setPaceUnit} label={t('checkin.paceUnit')} options={[{ value: 'kg', label: <span className="text-[0.8125rem]">kg</span> }, { value: 'pct', label: <span className="text-[0.8125rem]">{t('checkin.paceUnitPct')}</span> }]} />
+                <Segmented value={pctMode ? 'pct' : 'kg'} onChange={setPaceUnit} label={t('checkin.paceUnit')} options={[{ value: 'kg', label: <span className="text-[0.8125rem]">{fmt.weightUnit}</span> }, { value: 'pct', label: <span className="text-[0.8125rem]">{t('checkin.paceUnitPct')}</span> }]} />
               </div>
             </div>
             {!!user.settings.targetWeightKg && paceNow !== 0 && (
               <div className="lrow">
                 <span className="lrow-m">
                   <span className="lrow-t">{t('checkin.taper')}</span>
-                  <span className="lrow-s">{s.pace.taper !== undefined ? t('checkin.taperNow', { kg: fmt.num(Math.abs(s.pace.kgPerWeek), 2) }) : t('checkin.taperSub')}</span>
+                  <span className="lrow-s">{s.pace.taper !== undefined ? t('checkin.taperNow', { kg: fmt.pace(Math.abs(s.pace.kgPerWeek)) }) : t('checkin.taperSub')}</span>
                 </span>
                 <Switch checked={user.settings.checkIn?.taper !== false} onChange={(v) => void patchCheckIn({ taper: v })} label={t('checkin.taper')} />
               </div>

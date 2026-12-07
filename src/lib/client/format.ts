@@ -11,6 +11,8 @@ export interface Prefs {
   unitSystem: 'metric' | 'imperial'
 }
 
+export const ML_PER_FL_OZ = 29.5735295625
+
 const nf = new Map<string, Intl.NumberFormat>()
 function numberFormat(locale: string, max: number, min = 0) {
   const key = `${locale}:${max}:${min}`
@@ -55,6 +57,18 @@ export function makeFormat(p: Prefs) {
     weight: (kg: number) => (p.unitSystem === 'imperial' ? `${numberFormat(p.locale, 1, 1).format(kgToLb(kg))} lb` : `${numberFormat(p.locale, 1, 1).format(kg)} kg`),
     weightValue: (kg: number) => (p.unitSystem === 'imperial' ? kgToLb(kg) : kg),
     weightUnit: p.unitSystem === 'imperial' ? 'lb' : 'kg',
+    // StuFood: drinks in fluid ounces and the weekly pace in pounds when imperial
+    imperial: p.unitSystem === 'imperial',
+    fluidUnit: p.unitSystem === 'imperial' ? 'fl oz' : 'ml',
+    /** ml shown as a number in the drink unit (fl oz or ml), and back */
+    fluidValue: (ml: number) => (p.unitSystem === 'imperial' ? Math.round(ml / ML_PER_FL_OZ) : ml),
+    fluidMl: (v: number) => (p.unitSystem === 'imperial' ? Math.round(v * ML_PER_FL_OZ) : v),
+    /** an amount to drink: 8 fl oz, or 250 ml / 1.5 l */
+    fluid: (ml: number) => (p.unitSystem === 'imperial' ? `${num(Math.round(ml / ML_PER_FL_OZ), 0)} fl oz` : ml >= 1000 ? `${num(ml / 1000, 2)} l` : `${num(Math.round(ml), 0)} ml`),
+    /** a day's total or goal: 64 fl oz, or 2.0 l */
+    litres: (ml: number, digits = 1) => (p.unitSystem === 'imperial' ? `${num(Math.round(ml / ML_PER_FL_OZ), 0)} fl oz` : `${num(ml / 1000, digits)} l`),
+    /** a weekly pace: 1.1 lb, or 0.50 kg */
+    pace: (kg: number) => (p.unitSystem === 'imperial' ? `${num(kgToLb(kg), 1)} lb` : `${num(kg, 2)} kg`),
     date: (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
       new Intl.DateTimeFormat(intlLocale(p.locale), { ...opts, timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')),
     time: (d: Date | string) => new Intl.DateTimeFormat(intlLocale(p.locale), { hour: '2-digit', minute: '2-digit' }).format(new Date(d)),

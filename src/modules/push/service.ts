@@ -183,7 +183,7 @@ const lastSent = new Map<string, number>()
 /** One pass of the reminder loop; returns how many users were reminded. */
 export async function waterTick(db: Db, now = new Date()): Promise<number> {
   const rows = await db
-    .select({ id: users.id, locale: users.locale, settings: users.settings })
+    .select({ id: users.id, locale: users.locale, unitSystem: users.unitSystem, settings: users.settings })
     .from(users)
     .where(sql`(${users.settings} -> 'waterReminders' ->> 'enabled')::boolean is true`)
   let reminded = 0
@@ -202,12 +202,13 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
     const drank = Math.round(drinks.reduce((a, e) => a + waterMl(e), 0))
     if (!waterReminderDue({ minutes: local.minutes, from: r.from, to: r.to, everyMin: r.everyMin, goalMl: goal, drankMl: drank, lastSentMs: lastSent.get(u.id) ?? null, nowMs: now.getTime() })) continue
     const t = translator(u.locale)
+    const vol = (ml: number) => (u.unitSystem === 'imperial' ? `${Math.round(ml / 29.5735295625)} fl oz` : `${(ml / 1000).toFixed(1)} l`)
     const sent = await sendTo(db, u.id, {
       title: t('push.water.title'),
-      body: t('push.water.body', { drank: (drank / 1000).toFixed(1), goal: (goal / 1000).toFixed(1) }),
+      body: t('push.water.body', { drank: vol(drank), goal: vol(goal) }),
       tag: 'water',
       url: '/',
-      drink: { ml: 250, name: t('drinks.kind.water'), label: t('push.water.action'), date: local.date, attribution: t('drinks.attribution'), done: t('push.water.done'), doneBody: t('push.water.doneBody', { drank: ((drank + 250) / 1000).toFixed(1), goal: (goal / 1000).toFixed(1) }) },
+      drink: { ml: 250, name: t('drinks.kind.water'), label: t('push.water.action'), date: local.date, attribution: t('drinks.attribution'), done: t('push.water.done'), doneBody: t('push.water.doneBody', { drank: vol(drank + 250), goal: vol(goal) }) },
     }, { now })
     lastSent.set(u.id, now.getTime())
     if (sent) reminded++

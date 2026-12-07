@@ -73,7 +73,7 @@ export default function TodayPage() {
     shortcutDone.current = true
     window.history.replaceState(null, '', '/')
     quickWater(shortcutMl, localISO(), t).then(
-      () => toast(t('drinks.logged', { ml: fmt.num(shortcutMl), name: t('drinks.kind.water') })),
+      () => toast(t('drinks.logged', { ml: fmt.fluid(shortcutMl), name: t('drinks.kind.water') })),
       (e: Error) => toast(e.message, true),
     )
   }, [shortcutMl, t, fmt])
@@ -812,7 +812,7 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
   const add = async (n: number) => {
     try {
       await quickWater(n, date, t)
-      toast(t('drinks.logged', { ml: fmt.num(n), name: t('drinks.kind.water') }))
+      toast(t('drinks.logged', { ml: fmt.fluid(n), name: t('drinks.kind.water') }))
     } catch (e) {
       toast(errorText(e, t), true)
     }
@@ -833,18 +833,27 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
         <Link href="/settings/notifications" className="hit text-acc-ink text-[0.8125rem] inline-flex items-center gap-1"><Icon name="bell" /> {t('drinks.reminders')}</Link>
       </h2>
       <div className="water-head">
-        <b className="num">{fmt.num(ml / 1000, ml % 1000 === 0 ? 0 : 2)} l</b>
-        <span className="num">{goal ? t('drinks.ofGoal', { goal: fmt.num(goal / 1000, 1) }) : t('drinks.noGoal')}</span>
+        <b className="num">{fmt.imperial ? fmt.litres(ml) : `${fmt.num(ml / 1000, ml % 1000 === 0 ? 0 : 2)} l`}</b>
+        <span className="num">{goal ? t('drinks.ofGoal', { goal: fmt.litres(goal) }) : t('drinks.noGoal')}</span>
       </div>
       <div className="wbar" role="progressbar" aria-valuenow={ml} aria-valuemin={0} aria-valuemax={goal ?? undefined} aria-label={t('drinks.water')}>
         <i style={{ width: `${goal ? Math.min(100, (ml / goal) * 100) : ml ? 100 : 0}%` }} />
       </div>
       <div className="water-actions">
-        <button className="btn tinted" onClick={() => add(250)}>+250 ml</button>
-        <button className="btn tinted" onClick={() => add(500)}>+500 ml</button>
+        {fmt.imperial ? (
+          <>
+            <button className="btn tinted" onClick={() => add(237)}>+8 fl oz</button>
+            <button className="btn tinted" onClick={() => add(473)}>+16 fl oz</button>
+          </>
+        ) : (
+          <>
+            <button className="btn tinted" onClick={() => add(250)}>+250 ml</button>
+            <button className="btn tinted" onClick={() => add(500)}>+500 ml</button>
+          </>
+        )}
         <button className="btn" onClick={() => setSheet(true)}><Icon name="plus" /> {t('drinks.other')}</button>
       </div>
-      {!!day?.drinks.mealMl && <p className="small muted mt-2">{t('drinks.fromMeals', { ml: fmt.num(day.drinks.mealMl) })}</p>}
+      {!!day?.drinks.mealMl && <p className="small muted mt-2">{t('drinks.fromMeals', { ml: fmt.fluid(day.drinks.mealMl) })}</p>}
       {day && day.drinks.entries.length > 0 && (
         <div className="drink-chips">
           {/* one chip per kind of drink; × takes back the latest glass of it */}

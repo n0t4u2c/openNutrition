@@ -257,7 +257,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
     return r ? ringColor(r.color) : 'var(--grey)'
   }
   const conv = (v: number | undefined) => (v === undefined ? null : kj ? Math.round(v * 4.184) : v)
-  const initial = Object.fromEntries(TARGET_FIELDS.map(([k]) => [k, k === 'energy' ? conv(current?.energy) : (current?.[k] ?? null)])) as Record<string, number | null>
+  const initial = Object.fromEntries(TARGET_FIELDS.map(([k]) => [k, k === 'energy' ? conv(current?.energy) : k === 'water' && current?.water !== undefined && current?.water !== null ? fmt.fluidValue(current.water) : (current?.[k] ?? null)])) as Record<string, number | null>
   const [vals, setVals] = useState(initial)
   const today = localISO()
   const [from, setFrom] = useState(today)
@@ -270,7 +270,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
   const dirty = JSON.stringify(vals) !== JSON.stringify(initial) || from !== today || JSON.stringify(pk) !== JSON.stringify(savedPk)
   async function save() {
     const targets: Record<string, number> = {}
-    for (const [k, v] of Object.entries(vals)) if (v !== null) targets[k] = k === 'energy' && kj ? v / 4.184 : v
+    for (const [k, v] of Object.entries(vals)) if (v !== null) targets[k] = k === 'energy' && kj ? v / 4.184 : k === 'water' ? fmt.fluidMl(v) : v
     setBusy(true)
     try {
       await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: from, targets } })
@@ -358,8 +358,8 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
                 </>
               ) : (
                 <>
-                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : u})`} />
-                  <span className="t-u">{k === 'energy' && kj ? 'kJ' : u}</span>
+                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : k === 'water' ? fmt.fluidUnit : u})`} />
+                  <span className="t-u">{k === 'energy' && kj ? 'kJ' : k === 'water' ? fmt.fluidUnit : u}</span>
                   {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? `${share(k)} %` : ''}</span>}
                 </>
               )}
@@ -503,10 +503,12 @@ function DrinksPage() {
         <div className="lrow">
           <span className="lrow-i" style={{ '--tint': 'var(--rc-sky)' } as React.CSSProperties}><Icon name="glass" /></span>
           <span className="lrow-m"><span className="lrow-t">{t('drinks.perDay')}</span></span>
-          <div style={{ width: 170 }}><Stepper value={shownGoal} onChange={setGoal} step={250} min={0} max={10000} unit="ml" ariaLabel={t('drinks.goal')} /></div>
+          <div style={{ width: 170 }}>{fmt.imperial
+            ? <Stepper value={shownGoal === null ? null : fmt.fluidValue(shownGoal)} onChange={(v) => setGoal(v === null ? null : fmt.fluidMl(v))} step={8} min={0} max={340} unit="fl oz" ariaLabel={t('drinks.goal')} />
+            : <Stepper value={shownGoal} onChange={setGoal} step={250} min={0} max={10000} unit="ml" ariaLabel={t('drinks.goal')} />}</div>
         </div>
         {goal !== null && goal !== cur?.water && (
-          <button className="lrow tap acc" onClick={saveGoal}><span className="lrow-i"><Icon name="check" /></span><span className="lrow-t">{t('common.save')} · {fmt.num((goal ?? 0) / 1000, 2)} l</span></button>
+          <button className="lrow tap acc" onClick={saveGoal}><span className="lrow-i"><Icon name="check" /></span><span className="lrow-t">{t('common.save')} · {fmt.litres(goal ?? 0, 2)}</span></button>
         )}
       </Section>
 

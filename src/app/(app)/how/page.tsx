@@ -94,7 +94,7 @@ export default function HowPage() {
         <div className="lrow !block">
           <p className="how-f">{t('how.taper')}</p>
           {pace?.taper !== undefined && pace.fullKgPerWeek !== undefined && (
-            <p className="how-v num">{t('how.taperNow', { full: n(Math.abs(pace.fullKgPerWeek), 2), now: n(Math.abs(pace.kgPerWeek), 2) })}</p>
+            <p className="how-v num">{t('how.taperNow', { full: fmt.pace(Math.abs(pace.fullKgPerWeek)), now: fmt.pace(Math.abs(pace.kgPerWeek)) })}</p>
           )}
         </div>
       </Section>

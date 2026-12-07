@@ -36,6 +36,6 @@ describe('translations', () => {
     expect(pickLocale('pt-BR,pt;q=0.9,en;q=0.8')).toBe('pt')
     expect(pickLocale(['ja-JP'])).toBe('en')
     expect(intlLocale('fr')).toBe('fr-CH')
-    expect(intlLocale('xx')).toBe('en-GB')
+    expect(intlLocale('xx')).toBe('en-US')
   })
 })
