@@ -74,6 +74,8 @@ export function makeFormat(p: Prefs) {
     glasses: (p.unitSystem === 'imperial' ? [Math.round(8 * FL_OZ_ML), Math.round(16 * FL_OZ_ML)] : [250, 500]) as [number, number],
     // always one decimal, so 80.0 and 79.4 line up in a list
     weight: (kg: number) => (p.unitSystem === 'imperial' ? `${numberFormat(p.locale, 1, 1).format(kgToLb(kg))} lb` : `${numberFormat(p.locale, 1, 1).format(kg)} kg`),
+    /** StuFood: a weekly pace, 1.1 lb with Imperial, or 0.50 kg */
+    pace: (kg: number) => (p.unitSystem === 'imperial' ? `${num(kgToLb(kg), 1)} lb` : `${num(kg, 2)} kg`),
     weightValue: (kg: number) => (p.unitSystem === 'imperial' ? kgToLb(kg) : kg),
     weightUnit: p.unitSystem === 'imperial' ? 'lb' : 'kg',
     date: (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>

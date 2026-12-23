@@ -59,6 +59,6 @@ describe('translations', () => {
     expect(localName({ 'zh-Hant': '雞胸肉(生)', 'zh-TW': '雞胸肉' }, 'zh-Hant')).toBe('雞胸肉(生)')
     expect(localName({ 'zh-TW': '雞胸肉' }, 'zh-Hans')).toBeUndefined()
     expect(intlLocale('fr')).toBe('fr-CH')
-    expect(intlLocale('xx')).toBe('en-GB')
+    expect(intlLocale('xx')).toBe('en-US')
   })
 })
